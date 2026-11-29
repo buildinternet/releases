@@ -74,10 +74,27 @@ export function buildProductSitemapEntries(
     )
     .map((p) => ({
       url: `${baseUrl}/${p.orgSlug}/${p.slug}`,
-      // No stored product updatedAt signal — omit lastmod rather than fake it.
+      // The product page leads with its newest release, so that release's date
+      // is when the page last changed. Omitted when unknown, never faked.
+      lastModified: releaseLastModified(p.latestDate),
       changeFrequency: "daily",
       priority: 0.7,
     }));
+}
+
+/**
+ * A release date as a sitemap lastmod. Drops values that don't parse and
+ * future-dated releases (an announced launch date is not a page change), so a
+ * bad upstream date can't push a lastmod Google would learn to distrust.
+ */
+export function releaseLastModified(
+  value: string | null | undefined,
+  now: Date = new Date(),
+): Date | undefined {
+  if (!value) return undefined;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime()) || date > now) return undefined;
+  return date;
 }
 
 /** Only public source histories selected for the dataset pilot are submitted.
