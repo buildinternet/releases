@@ -11,6 +11,7 @@ import {
   buildProductSitemapEntries,
   buildOrgSitemapEntries,
   buildSourceDatasetSitemapEntries,
+  releaseLastModified,
 } from "@/lib/sitemap-entries";
 import { renderSitemapXml } from "@/lib/sitemap-xml";
 
@@ -208,6 +209,40 @@ describe("buildProductSitemapEntries — product release minimum", () => {
       `${BASE}/acme/edge`,
       `${BASE}/acme/legacy`,
     ]);
+  });
+});
+
+describe("buildProductSitemapEntries — lastmod", () => {
+  test("lastmod comes from the product's newest release; unknown stays unset", () => {
+    const entries = buildProductSitemapEntries(
+      {
+        orgs: [indexedOrg("acme")],
+        products: [
+          { orgSlug: "acme", slug: "busy", latestDate: "2026-08-01T00:00:00Z" },
+          { orgSlug: "acme", slug: "quiet", latestDate: null },
+          { orgSlug: "acme", slug: "legacy" },
+        ],
+        sources: [],
+        collections: [],
+      },
+      BASE,
+    );
+    const bySlug = Object.fromEntries(
+      entries.map((e) => [String(e.url).split("/").pop(), e.lastModified]),
+    );
+    expect(bySlug).toEqual({
+      busy: new Date("2026-08-01T00:00:00Z"),
+      quiet: undefined,
+      legacy: undefined,
+    });
+  });
+
+  test("releaseLastModified drops unparseable and future dates", () => {
+    const now = new Date("2026-11-29T00:00:00Z");
+    expect(releaseLastModified("2026-11-01", now)).toEqual(new Date("2026-11-01"));
+    expect(releaseLastModified("not a date", now)).toBeUndefined();
+    expect(releaseLastModified("2027-01-01T00:00:00Z", now)).toBeUndefined();
+    expect(releaseLastModified(undefined, now)).toBeUndefined();
   });
 });
 

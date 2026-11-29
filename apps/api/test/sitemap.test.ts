@@ -34,7 +34,12 @@ type SitemapResponse = {
     hasChangelog?: boolean;
     hasHighlights?: boolean;
   }[];
-  products: { orgSlug: string; slug: string; releaseCount?: number }[];
+  products: {
+    orgSlug: string;
+    slug: string;
+    releaseCount?: number;
+    latestDate?: string | null;
+  }[];
   collections: { slug: string; updatedAt: string }[];
   digests: { collectionSlug: string; weekStart: string; generatedAt: string | null }[];
 };
@@ -300,7 +305,7 @@ describe("GET /sitemap", () => {
           url: `https://example.com/busy/${i}`,
           title: `v${i}`,
           content: "",
-          publishedAt: "2026-01-02T00:00:00Z",
+          publishedAt: `2026-01-0${i}T00:00:00Z`,
         })),
       )
       .run();
@@ -308,6 +313,8 @@ describe("GET /sitemap", () => {
     const result = await callSitemap();
     const bySlug = Object.fromEntries(result.products.map((p) => [p.slug, p.releaseCount]));
     expect(bySlug).toEqual({ busy: 3, quiet: 0 });
+    const latest = Object.fromEntries(result.products.map((p) => [p.slug, p.latestDate]));
+    expect(latest).toEqual({ busy: "2026-01-03T00:00:00Z", quiet: null });
   });
 
   test("omits products with no visible source (none at all, or only hidden ones)", async () => {

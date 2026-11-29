@@ -64,6 +64,12 @@ export const SitemapPayloadSchema = z.object({
        * `.optional()` for backwards compatibility with older cached responses.
        */
       releaseCount: z.number().int().optional(),
+      /**
+       * Newest `publishedAt` across the same visible releases, driving the
+       * product's `<lastmod>`. Null when no visible release has a date.
+       * `.optional()` for backwards compatibility with older cached responses.
+       */
+      latestDate: z.string().nullable().optional(),
     }),
   ),
   collections: z.array(z.object({ slug: z.string(), updatedAt: z.string() })),
