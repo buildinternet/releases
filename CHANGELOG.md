@@ -3,6 +3,19 @@
 The product changelog for releases.sh, published to its own registry. Drafted daily from merged
 PRs and reviewed via PR. See docs/changelog-style.md for the voice and curation rules.
 
+## November 27, 2026
+
+**Changed**
+- Source list and source detail responses (REST and GraphQL) now include `pausedReason`, `pausedAt`, and `unproductiveDrains`, so you can see why and when a source was paused.
+
+**Fixed**
+- Sources are no longer paused by mistake when a fetch re-finds releases that are already stored — only repeated fetches where extraction finds nothing count toward an auto-pause, and any fetch that adds a release resets the count.
+
+## November 24, 2026
+
+**Added**
+- Skills over MCP — the remote MCP server now serves the `releases-mcp`, `analyzing-releases`, and `creating-releases-json` skills, so clients that support the MCP skills extension (such as Claude and Claude Code) can load them straight from the connector with nothing to install.
+
 ## November 13, 2026
 
 **Added**
