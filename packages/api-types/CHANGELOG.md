@@ -1,5 +1,14 @@
 # @buildinternet/releases-api-types
 
+## 0.60.3
+
+### Patch Changes
+
+- 471c808: Add an optional `latestDate` to product rows in the sitemap payload, the newest visible release date, used for the product's `<lastmod>`.
+- 19f7a96: Record why and when a source was paused, and return `pausedReason`, `pausedAt`, and `unproductiveDrains` on source reads.
+- Updated dependencies [19f7a96]
+  - @buildinternet/releases-core@0.36.4
+
 ## 0.60.2
 
 ### Patch Changes

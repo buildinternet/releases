@@ -1,5 +1,13 @@
 # @buildinternet/releases-sdk
 
+## 0.2.3
+
+### Patch Changes
+
+- Updated dependencies [471c808]
+- Updated dependencies [19f7a96]
+  - @buildinternet/releases-api-types@0.60.3
+
 ## 0.2.2
 
 ### Patch Changes
