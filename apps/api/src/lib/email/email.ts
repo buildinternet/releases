@@ -35,7 +35,7 @@ export type SendEmailResult =
   | { sent: true }
   | { sent: false; reason: "disabled" | "no_binding" | "no_recipient" | "no_sender" };
 
-const DEFAULT_FROM = "notifications@releases.sh";
+const DEFAULT_FROM = "notifications@send.releases.sh";
 const DEFAULT_FROM_NAME = "Releases Notifications";
 
 export async function sendEmail(env: EmailEnv, input: SendEmailInput): Promise<SendEmailResult> {

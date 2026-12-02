@@ -31,7 +31,7 @@ export interface DigestEmailContent {
 
 export type DigestEmailInput = DigestEmailContent & { to: string };
 
-const DEFAULT_FROM = "digests@releases.sh";
+const DEFAULT_FROM = "digests@send.releases.sh";
 const FROM_NAME = "Releases Index";
 
 function bestTitle(r: ReleaseLatestItem): string {

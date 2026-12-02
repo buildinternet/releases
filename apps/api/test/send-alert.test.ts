@@ -11,7 +11,7 @@ function makeEnv(overrides: Partial<AlertEnv> = {}): AlertEnv {
     SEND_EMAIL: fakeBinding,
     EMAIL_NOTIFY_ENABLED: "true",
     EMAIL_NOTIFY_TO: "admin@example.com",
-    EMAIL_FROM: "notifications@releases.sh",
+    EMAIL_FROM: "notifications@send.releases.sh",
     ALERT_DEDUP_KV: undefined,
     ...overrides,
   };

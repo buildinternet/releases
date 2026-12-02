@@ -131,7 +131,7 @@ brute-force posture), and everything else opts the tiered limiter into unsafe
 methods: `publicRateLimit({ unsafeMethods: true })`, as
 `POST /v1/digest/unsubscribe/:token` now does.
 
-Both annotations stay inert until the sending domain is
+Both annotations stay inert until the sending domain (`send.releases.sh`) is
 [registered with Google](https://developers.google.com/workspace/gmail/markup/registering-with-google)
 and passes DKIM/SPF/DMARC. **That registration is still outstanding** — the
 markup ships correct and dormant.
