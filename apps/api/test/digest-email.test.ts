@@ -374,7 +374,7 @@ describe("buildDigestEmail", () => {
 describe("sendDigestEmail", () => {
   it("returns no_binding when AUTH_EMAIL is absent", async () => {
     const res = await sendDigestEmail(
-      { DIGEST_EMAIL_FROM: "digests@releases.sh" },
+      { DIGEST_EMAIL_FROM: "digests@send.releases.sh" },
       {
         to: "t@e.com",
         recipientName: "T",
@@ -399,7 +399,7 @@ describe("sendDigestEmail", () => {
             return { messageId: "m1" };
           },
         } as any,
-        DIGEST_EMAIL_FROM: "digests@releases.sh",
+        DIGEST_EMAIL_FROM: "digests@send.releases.sh",
       },
       {
         to: "t@e.com",
@@ -412,7 +412,7 @@ describe("sendDigestEmail", () => {
       },
     );
     expect(res.sent).toBe(true);
-    expect(captured.from).toContain("digests@releases.sh");
+    expect(captured.from).toContain("digests@send.releases.sh");
     expect(captured.headers["List-Unsubscribe"]).toContain("reld_x");
     expect(captured.headers["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");
   });

@@ -72,13 +72,13 @@ describe("sendAuthEmail", () => {
           return { messageId: "mid-1" };
         },
       },
-      AUTH_EMAIL_FROM: "noreply@releases.sh",
+      AUTH_EMAIL_FROM: "noreply@send.releases.sh",
     };
     const res = await sendAuthEmail(env as AuthEmailEnv, msg);
     expect(res).toEqual({ sent: true, messageId: "mid-1" });
     expect(calls).toHaveLength(1);
     expect(calls[0]?.to).toBe("u@example.com");
-    expect(calls[0]?.from).toContain("noreply@releases.sh");
+    expect(calls[0]?.from).toContain("noreply@send.releases.sh");
     expect(calls[0]?.subject).toBe("Subject");
     expect(calls[0]?.text).toContain("token=t");
     expect(calls[0]?.html).toContain("token=t");

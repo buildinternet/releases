@@ -61,12 +61,12 @@
     // (releases.sh) must have Email Routing enabled.
     "EMAIL_NOTIFY_ENABLED": "true",
     "EMAIL_NOTIFY_TO": "admin@releases.sh",
-    "EMAIL_FROM": "notifications@releases.sh",
+    "EMAIL_FROM": "notifications@send.releases.sh",
     // Sender for user-facing auth email (AUTH_EMAIL binding; see src/auth/email.ts).
-    "AUTH_EMAIL_FROM": "noreply@releases.sh",
+    "AUTH_EMAIL_FROM": "noreply@send.releases.sh",
     "AUTH_EMAIL_FROM_NAME": "Releases",
     // Digest email sender (AUTH_EMAIL binding). Must be in allowed_sender_addresses.
-    "DIGEST_EMAIL_FROM": "digests@releases.sh",
+    "DIGEST_EMAIL_FROM": "digests@send.releases.sh",
     // Digest cron tunables. Max recipients processed per cron fire; max releases
     // shown per email; how far back a post may have been published and still be
     // mailed (bounds a backfill's blast radius — the delivery window itself is on
@@ -358,14 +358,14 @@
   // Two Email bindings. SEND_EMAIL = Email Routing (internal ops notifications,
   // reaches only account-verified destinations). AUTH_EMAIL = Email Sending
   // (user-facing verification + password-reset mail to arbitrary recipients),
-  // sender-locked to noreply@releases.sh and digests@releases.sh. Requires
-  // Email Sending enabled on the account + releases.sh verified for Email
+  // sender-locked to noreply@send.releases.sh and digests@send.releases.sh. Requires
+  // Email Sending enabled on the account + send.releases.sh verified for Email
   // Sending (DKIM) — see the spec.
   "send_email": [
     { "name": "SEND_EMAIL" },
     {
       "name": "AUTH_EMAIL",
-      "allowed_sender_addresses": ["noreply@releases.sh", "digests@releases.sh"],
+      "allowed_sender_addresses": ["noreply@send.releases.sh", "digests@send.releases.sh"],
     },
   ],
   "durable_objects": {
@@ -790,12 +790,12 @@
         "LISTING_SELF_SERVE_PROMOTION_ENABLED": "false",
         "EMAIL_NOTIFY_ENABLED": "false",
         "EMAIL_NOTIFY_TO": "admin@releases.sh",
-        "EMAIL_FROM": "notifications@releases.sh",
-        "AUTH_EMAIL_FROM": "noreply@releases.sh",
+        "EMAIL_FROM": "notifications@send.releases.sh",
+        "AUTH_EMAIL_FROM": "noreply@send.releases.sh",
         "AUTH_EMAIL_FROM_NAME": "Releases",
         // Digest email vars — mirrors prod; crons are disabled in staging so
         // these are only consulted via the admin POST trigger path.
-        "DIGEST_EMAIL_FROM": "digests@releases.sh",
+        "DIGEST_EMAIL_FROM": "digests@send.releases.sh",
         "DIGEST_MAX_PER_RUN": "500",
         "DIGEST_MAX_RELEASES": "50",
         "DIGEST_PUBLISHED_FLOOR_DAYS": "30",
@@ -926,7 +926,7 @@
         { "name": "SEND_EMAIL" },
         {
           "name": "AUTH_EMAIL",
-          "allowed_sender_addresses": ["noreply@releases.sh", "digests@releases.sh"],
+          "allowed_sender_addresses": ["noreply@send.releases.sh", "digests@send.releases.sh"],
         },
       ],
       "durable_objects": {

@@ -465,10 +465,10 @@ export type Env = {
     // SEND_EMAIL (Email Routing, internal-only, verified-destinations). Absent →
     // sendAuthEmail logs the link and no-ops (local `wrangler dev` simulates sends).
     AUTH_EMAIL?: AuthEmailBinding;
-    // Sender address + display name for AUTH_EMAIL. Default noreply@releases.sh / "Releases".
+    // Sender address + display name for AUTH_EMAIL. Default noreply@send.releases.sh / "Releases".
     AUTH_EMAIL_FROM?: string;
     AUTH_EMAIL_FROM_NAME?: string;
-    // Digest email sender address. Falls back to AUTH_EMAIL_FROM / noreply@releases.sh.
+    // Digest email sender address. Falls back to AUTH_EMAIL_FROM / noreply@send.releases.sh.
     DIGEST_EMAIL_FROM?: string;
     // Digest cron tunables. DIGEST_MAX_PER_RUN caps recipients processed per cron
     // fire; DIGEST_MAX_RELEASES caps releases shown per email;

@@ -70,7 +70,7 @@ export type SendAuthEmailResult =
   | { sent: true; messageId?: string }
   | { sent: false; reason: "no_binding" | "error" };
 
-const DEFAULT_FROM = "noreply@releases.sh";
+const DEFAULT_FROM = "noreply@send.releases.sh";
 const DEFAULT_FROM_NAME = "Releases Index";
 
 /**

@@ -86,7 +86,7 @@ Classic worker secret (not in Secrets Store): `ANTHROPIC_BASE_URL` — account-s
 
 Must match your hostnames: `API_BASE_URL`, `BETTER_AUTH_URL`, `WEB_BASE_URL`, `MEDIA_ORIGIN`, `OAUTH_JWT_{ISSUER,AUDIENCE}`, `OAUTH_RESOURCE_AUDIENCES`.
 
-Operator alerts: `EMAIL_NOTIFY_TO` (`admin@releases.sh`), `EMAIL_FROM`, `AUTH_EMAIL_FROM`, `DIGEST_EMAIL_FROM` — sender domains must be verified in Cloudflare Email Routing/Sending.
+Operator alerts: `EMAIL_NOTIFY_TO` (`admin@releases.sh`), `EMAIL_FROM`, `AUTH_EMAIL_FROM`, `DIGEST_EMAIL_FROM` — all three send from `send.releases.sh` (the root `releases.sh` is reserved for Google Workspace mail); that sending domain must be verified in Cloudflare Email Sending and listed in the `AUTH_EMAIL` binding's `allowed_sender_addresses`.
 
 ### Outside wrangler
 

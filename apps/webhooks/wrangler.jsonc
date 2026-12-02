@@ -26,7 +26,7 @@
     // Gated by EMAIL_NOTIFY_ENABLED; absent SEND_EMAIL → silent no-op.
     "EMAIL_NOTIFY_ENABLED": "true",
     "EMAIL_NOTIFY_TO": "admin@releases.sh",
-    "EMAIL_FROM": "notifications@releases.sh",
+    "EMAIL_FROM": "notifications@send.releases.sh",
     "WEB_BASE_URL": "https://releases.sh",
   },
   "d1_databases": [

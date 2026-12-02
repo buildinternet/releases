@@ -20,7 +20,7 @@ function env(over: Record<string, unknown> = {}) {
         return { messageId: "m" };
       },
     },
-    DIGEST_EMAIL_FROM: "digests@releases.sh",
+    DIGEST_EMAIL_FROM: "digests@send.releases.sh",
     WEB_BASE_URL: "https://releases.sh",
     MEDIA_ORIGIN: "https://media.releases.sh",
     DIGEST_MAX_PER_RUN: "100",

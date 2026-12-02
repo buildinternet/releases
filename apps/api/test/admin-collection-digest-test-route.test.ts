@@ -33,7 +33,7 @@ async function post(body: unknown) {
         return { messageId: "m" };
       },
     },
-    DIGEST_EMAIL_FROM: "digests@releases.sh",
+    DIGEST_EMAIL_FROM: "digests@send.releases.sh",
     WEB_BASE_URL: "https://releases.sh",
     API_BASE_URL: BASE,
     MEDIA_ORIGIN: "https://media.releases.sh",
