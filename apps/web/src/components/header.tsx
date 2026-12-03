@@ -3,7 +3,7 @@ import { ThemeToggle } from "./theme-toggle";
 import { MobileNav } from "./mobile-nav";
 import { HeaderSearch } from "./header-search";
 import { AccountNav } from "./account-nav";
-import { GitHubStar } from "./github-star";
+import { GitHubLink } from "./github-link";
 import { visibleNavItems } from "./nav-items";
 import { isLocalAdminEnabled } from "@/lib/local-admin-flag";
 
@@ -58,7 +58,7 @@ export function Header() {
         <HeaderSearch />
       </div>
       <MobileNav devAdmin={devAdmin} />
-      {/* The full link row + star + toggle + account only fits alongside a
+      {/* The full link row + GitHub icon + toggle + account only fits alongside a
           search affordance at lg+ (below that the fixed-width pieces overflow
           or overlap the search trigger), so the desktop nav starts at lg and
           the hamburger covers everything narrower. */}
@@ -72,7 +72,7 @@ export function Header() {
             {item.label}
           </Link>
         ))}
-        <GitHubStar />
+        <GitHubLink />
         <ThemeToggle />
         <AccountNav devAdmin={devAdmin} />
       </nav>

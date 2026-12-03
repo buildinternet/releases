@@ -26,7 +26,7 @@ const ROOT_LAYOUT = join(SRC_DIR, "app", "layout.tsx");
 /**
  * `next: { revalidate: <expr> }` — the fetch-option form, not `export const
  * revalidate`. Captures the whole expression rather than just digits: the
- * codebase writes these as named constants (`github-star.tsx`), and a
+ * codebase writes these as named constants, and a
  * digits-only pattern would skip exactly the files this guard exists to watch.
  */
 const FETCH_REVALIDATE = /next:\s*\{[^}]*?\brevalidate:\s*([^,}\s]+)/gs;
@@ -134,8 +134,8 @@ describe("revalidateOffenders", () => {
     expect(revalidateOffenders(text, "f.ts")).toEqual([]);
   });
 
-  // The regression that motivated this: `github-star.tsx` writes its window as a
-  // named constant, so a digits-only guard silently skipped the very file it was
+  // The regression that motivated this: the old header star badge wrote its window
+  // as a named constant, so a digits-only guard silently skipped the very file it was
   // added to watch. An unevaluable symbol must fail, not pass.
   it("flags an unresolvable identifier rather than skipping it", () => {
     const out = revalidateOffenders("fetch(u, { next: { revalidate: SOME_OTHER_CONST } })", "f.ts");
