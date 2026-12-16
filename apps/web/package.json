@@ -33,7 +33,7 @@
     "fumadocs-openapi": "12.6.7",
     "fumadocs-ui": "16.19.7",
     "gray-matter": "^4.0.3",
-    "next": "^16.4.6",
+    "next": "^16.5.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",
