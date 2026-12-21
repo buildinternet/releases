@@ -7,7 +7,7 @@ Several independent axes classify orgs, products, sources, and releases. They ar
 | Axis                  | Applies to        | Stored as                 | Owns "what it IS" / "what it's about" / "how grouped"                    | Canonical home                               |
 | --------------------- | ----------------- | ------------------------- | ------------------------------------------------------------------------ | -------------------------------------------- |
 | `kind`                | products, sources | enum (nullable)           | what the row **is** (platform, sdk, mobile, …)                           | this doc                                     |
-| `type` (source)       | sources           | enum                      | how the row is **fetched** (`github`/`scrape`/`feed`/`agent`/`appstore`) | AGENTS.md → Conventions                      |
+| `type` (source)       | sources           | enum                      | how the row is **fetched** (`github`/`scrape`/`feed`/`agent`/`appstore`) | [ingest.md](ingest.md)                       |
 | `category`            | orgs, products    | slug (validated)          | which **industry vertical** it serves                                    | [web.md → Category metadata overlay](web.md) |
 | `tags`                | orgs, products    | freeform join rows        | ad-hoc labels                                                            | this doc                                     |
 | `release type`        | releases          | enum (`feature`/`rollup`) | shape of a single release                                                | this doc                                     |

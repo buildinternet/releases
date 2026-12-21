@@ -437,3 +437,19 @@ events as they land in D1. Backed by the global `ReleaseHub` Durable Object
 with hibernation. The CLI's `tail -f` uses this stream in remote mode and
 falls back to polling `/v1/releases/latest` on transport failure or
 `snapshot_gap`. See [events.md](./events.md).
+
+## Publish tokens (summary)
+
+**Publish tokens (#2373)**: a verified claim holder mints a `relk_` token bound to ONE source (`api_tokens.source_id`, scope `publish`, off the ladder) via session-only `/v1/me/publish-tokens` (cookie + exact web origin, or a one-shot device-approval session as Bearer, #2388 — never a key or JWT; web UI on `/account/webhooks`, #2387); it passes auth only on `POST` to that source's two `releases/batch` routes (middleware path allowlist + handler source check), and the claim/source is re-checked every request, fail closed. Ending a claim (`DELETE /v1/listing/claims/:id` for the owner, `DELETE /v1/orgs/:slug/claims/:id` for admins, kept as `revoked`, #2389) stops its tokens on the next request. See [remote-mode.md → Publish tokens](remote-mode.md).
+
+## Stripe customer registration
+
+**Stripe customer registration** (`@better-auth/stripe`, billing groundwork — customer management only, no subscriptions yet): `createCustomerOnSignUp` creates a Stripe Customer per user, linked via `user.stripeCustomerId`. GATED on BOTH `STRIPE_SECRET_KEY` + `STRIPE_WEBHOOK_SECRET` resolving (`buildStripePlugin`, same inert-until-provisioned seam as dash/sentinel/social) — secrets bound via Secrets Store (prod bound; staging deliberately unbound until its sandbox Stripe secrets exist — the gate keeps it inert). Worker-compat: Stripe client uses `Stripe.createFetchHttpClient()`. Webhook served at `/api/auth/stripe/webhook` (existing `/api/auth/*` catch-all).
+
+## Passkeys
+
+**Passkeys** (`@better-auth/passkey`, WebAuthn/FIDO2): always-on (no flag, like magic link) — adds the `passkey` table and `signIn.passkey` / `passkey.{add,list,update,delete}` endpoints. **`rpID`/`origin` are pinned to the WEB origin via `derivePasskeyRp(env)` (from `WEB_BASE_URL`), NOT the plugin's `baseURL`-derived default** — the ceremony runs in the browser on `releases.sh`, not the API worker on `api.releases.sh`, so the default would fail every origin/rpID check. The challenge cookie rides the `.releases.sh` cross-subdomain cookie domain. Web: `passkeyClient()` in `auth-client.ts`, a manage panel on `/account` (`passkeys-panel.tsx`), and a passkey button + conditional-UI autofill on the sign-in form. The auth UI itself is **no longer behind `NEXT_PUBLIC_AUTH_UI_ENABLED`** (retired) — it follows `AUTH_CONFIGURED` (= `NEXT_PUBLIC_BETTER_AUTH_URL` set). See [remote-mode.md → Auth model](remote-mode.md).
+
+## Account settings: email change and social connections
+
+**Account settings — email change + social connections:** `/account` also surfaces an `email-panel.tsx` (Better Auth `changeEmail`, server-enabled via `user.changeEmail` — a confirmation link goes to the user's CURRENT address, `updateEmailWithoutVerification` left off) and a `social-connections-panel.tsx` (`listAccounts` / `linkSocial` / `unlinkAccount`; lists/links/unlinks the providers in `NEXT_PUBLIC_AUTH_SOCIAL_PROVIDERS`, self-renders nothing when none are configured, and relies on Better Auth refusing to unlink the last sign-in method). Provider chrome (`SOCIAL_PROVIDERS`, `PROVIDER_META`) is shared with the sign-in form via `apps/web/src/lib/social-providers.tsx`.

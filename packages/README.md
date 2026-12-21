@@ -24,4 +24,4 @@ Shared code, split between published npm packages and private in-tree packages.
 - Worker code (`apps/api`, `apps/mcp`, `apps/webhooks`) logs via `logEvent()` from `@releases/lib/log-event`, never the fs-backed `@buildinternet/releases-lib/logger`.
 - The carved-out workers (`apps/mcp`, `apps/webhooks`) resolve workspace packages through their own `tsconfig.json` `paths` map, not `bun install` — a new package a carved-out worker imports needs a matching `paths` entry there.
 
-See [AGENTS.md → Workspaces and carved-out packages](../AGENTS.md#workspaces-and-carved-out-packages) for the full package-by-package writeup this table summarizes.
+See [docs/architecture/workspace-layout.md](../docs/architecture/workspace-layout.md) for the full package-by-package writeup this table summarizes.

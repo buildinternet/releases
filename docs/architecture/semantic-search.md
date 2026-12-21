@@ -107,3 +107,7 @@ Optional KV binding `EMBED_CACHE` (both workers) caches single-query embeddings 
 - Backfill CLI: `releases admin embed status|releases|entities|changelogs` — lives in the CLI (`apps/cli/src/cli/commands/admin/embed.ts`)
 - Status route: `apps/api/src/routes/admin-embed-status.ts` (`GET /v1/admin/embed/status`)
 - Backfill routes: `apps/api/src/routes/workflows.ts` (`POST /v1/workflows/embed-{releases,entities,changelogs}`)
+
+## Search-query log
+
+Search-query log: `/v1/search` and the MCP `search` tool write each query (≤200 chars) + mode/counts/duration to `search_queries` (web carries `X-Releases-Surface: web`). Read via `GET /v1/admin/search-queries{,/top}`. Kill switch `SEARCH_QUERY_LOG_DISABLED`. Distinct from `telemetry_events`, which carries only command names and stays PII-clean for the OSS CLI contract.

@@ -99,7 +99,7 @@ Two point-in-time design/plan documents live under `plans/`. The work they descr
 
 ## Writing these docs
 
-A few habits keep this directory useful (see also the Conventions preamble in AGENTS.md):
+A few habits keep this directory useful (see also the preamble in AGENTS.md):
 
 - **Open in plain language.** The first paragraph should tell a newcomer what the system is, why it exists, and when they'd need this doc — before any table names or issue numbers.
 - **Reference density is fine below the fold.** These docs are consulted, not read cover-to-cover; precise file paths, env vars, and gotchas are their value. Just don't make them the opening.
