@@ -105,3 +105,7 @@ A verified owner can declare the same thing in `releases.json` (`github` + `path
 - [firecrawl-monitoring.md](firecrawl-monitoring.md) — external Firecrawl fetch backend for challenge-blocked `scrape` sources (excluded from the poll-fetch cron).
 - [extract.md](extract.md) — the two-tier body-extraction path that turns a fetched page into structured release records.
 - [coverage.md](coverage.md) — ingest-time grouping of multiple releases that cover one launch.
+
+## Crawl mode
+
+Crawl mode uses Cloudflare's `/crawl` endpoint for multi-page changelogs, stored in `source.metadata.crawlEnabled`. See `packages/adapters/src/crawl.ts`.

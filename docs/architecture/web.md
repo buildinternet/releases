@@ -299,3 +299,15 @@ The catalog supplements the text-only OpenRouter response with `~typesafe/jev-la
 **Live digest test** is separate: `POST /v1/admin/digest/test` (root-key or admin JWT) sends a real follow digest for one user with live watermark/lookback rules. Use it when validating digest content against actual follows; use `/admin/emails` when previewing the render with fixture releases.
 
 **Semantic alerts** (`/admin/semantic-alerts`) shows sampled match rate and fail-closed counts from `GET /v1/admin/semantic-alerts/summary`, plus the Axiom queries for `ai_usage` lane `semantic-alert-match`. The same page inserts synthetic changelog rows (`POST /v1/admin/semantic-alerts/preview`, purge via `POST /v1/admin/semantic-alerts/purge`) through the real batch publish path. The dedicated `semantic-alerts-demo` org is the default preview target. Passing `userId` on that source follows the demo org for the account; purge removes the synthetic releases and leaves the follow. See [semantic-alerts.md](semantic-alerts.md).
+
+## Manual release media edit
+
+**Manual release media edit:** `PATCH /v1/releases/:id { media: [...] }` REPLACES a release's stored `media[]` wholesale (curator fix without re-sync); not-yet-mirrored items (no `r2Key`, not on `MEDIA_ORIGIN`) run through the ingest `processMediaForR2` mirror, gated on `env.MEDIA != null`. Cron re-fetch never clobbers this (`onConflictDoNothing` / `RELEASE_URL_UPSERT` only backfills stored-empty media). See [web.md → Media handling].
+
+## Inline-video retrofit
+
+**Inline-video retrofit (#1549 backfill):** `POST /v1/workflows/backfill-video { releaseId?|sourceId?|all?, limit?, dryRun? }` (admin, idempotent, no flag) re-runs `detectInlineVideos` over a stored release body, mirrors the poster, and APPENDS the `type:"video"` item to the existing `media[]` (dedup by `linkUrl`) — built on `runVideoBackfill` in `lib/media/media-backfill.ts`, sibling of `backfill-media`. See [web.md → Inline hosted-video cards](web.md).
+
+## Org avatars
+
+Org avatars: stored at `orgs/{slug}.{ext}` in `released-media`, served from `https://media.releases.sh/orgs/{slug}.{ext}`; pointer on `organizations.avatar_url`, writable via `PATCH /v1/orgs/:slug { avatarUrl }`. New orgs land `null` with the OG/web fallback to `github.com/{handle}.png` (#982 open). Reuse the `orgs/{slug}.{ext}` key for any new avatar-write path. See [web.md](web.md).

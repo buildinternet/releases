@@ -49,3 +49,7 @@ A brand-new package needs one manual publish first, because a trusted publisher 
 ## Homebrew
 
 `brew install buildinternet/tap/releases` installs from the formula in `buildinternet/homebrew-tap`. `publish-cli.yml` regenerates the formula from the new release's binaries and checksums on every CLI release. The formula installs shell completions automatically; other install paths run `releases completion install`. The shell installer at `releases.sh/install` and the npm package both use the same release binaries.
+
+## Summary (moved from AGENTS.md)
+
+**CLI (`apps/cli/`, #2445):** `releases` is built and published from this monorepo as a 7-package changesets fixed group (`@buildinternet/releases`, 5 platform binaries, `@buildinternet/releases-lib`); `publish-cli.yml` ships npm + GitHub release + Homebrew tap. Public API calls go through `@buildinternet/releases-sdk` (`apps/cli/src/api/sdk.ts`); internal routes stay on `apiFetch`, and both share `cliFetch`. Ship flow and trusted-publisher setup: [cli-distribution.md](cli-distribution.md).
