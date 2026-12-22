@@ -117,10 +117,11 @@ export const MODEL_ROLE_ENV = {
 } as const satisfies Partial<Record<ModelRole, string>>;
 
 /**
- * Dated DeepSeek V4.1 Flash snapshot shared by the summarize, extract, and
- * feed-enrich OpenRouter lanes. Marketing stays on JEV.
+ * OpenRouter floating alias for the newest DeepSeek Flash snapshot, shared by
+ * the summarize, extract, and feed-enrich lanes. The leading `~` is part of
+ * the id (bare `deepseek/deepseek-flash-latest` is not). Marketing stays on JEV.
  */
-const DEEPSEEK_V41_FLASH_1214 = "deepseek/deepseek-v4.1-flash-1214";
+const DEEPSEEK_FLASH_LATEST = "~deepseek/deepseek-flash-latest";
 
 /**
  * OpenRouter ids used when the lane's wrangler var and admin overlay are
@@ -132,22 +133,25 @@ const DEEPSEEK_V41_FLASH_1214 = "deepseek/deepseek-v4.1-flash-1214";
  * this string exactly.
  */
 export const OPENROUTER_MODELS = {
-  summarize: DEEPSEEK_V41_FLASH_1214,
-  extract: DEEPSEEK_V41_FLASH_1214,
-  feedEnrich: DEEPSEEK_V41_FLASH_1214,
+  summarize: DEEPSEEK_FLASH_LATEST,
+  extract: DEEPSEEK_FLASH_LATEST,
+  feedEnrich: DEEPSEEK_FLASH_LATEST,
   marketing: "~typesafe/jev-latest",
 } as const;
 
 /**
  * Provider object OpenRouter should receive for one model id.
- * `only` slugs are the endpoint `tag` prefixes from
- * `GET /api/v1/models/deepseek/deepseek-v4.1-flash-1214/endpoints`
- * (deepinfra, makora, parasail, crusoe). Those endpoints are
- * fp8 today; bf16 stays in the filter so a later bf16 endpoint of the same
- * providers still qualifies.
+ *
+ * The 1017 pin used a snapshot-specific `only` list because other hosts
+ * dropped or rewrote changelog content. `~deepseek/deepseek-flash-latest`
+ * has no endpoints of its own (`GET .../endpoints` returns `[]`) and
+ * redirects to whichever Flash snapshot is current, so a frozen provider
+ * list would 404 the next time that set changes. Routing keeps the
+ * snapshot-independent filters: fp8/bf16 (not fp4/mxfp4), deny data
+ * collection, allow fallbacks, sort by price.
  */
 export interface OpenRouterProviderRoute {
-  only: readonly string[];
+  only?: readonly string[];
   quantizations: readonly string[];
   data_collection: "deny" | "allow";
   allow_fallbacks: boolean;
@@ -155,8 +159,7 @@ export interface OpenRouterProviderRoute {
 }
 
 export const OPENROUTER_PROVIDER_ROUTING = {
-  [DEEPSEEK_V41_FLASH_1214]: {
-    only: ["deepinfra", "makora", "parasail", "crusoe"],
+  [DEEPSEEK_FLASH_LATEST]: {
     quantizations: ["fp8", "bf16"],
     data_collection: "deny",
     allow_fallbacks: true,
@@ -172,9 +175,10 @@ export const OPENROUTER_PROVIDER_ROUTING = {
 export function openRouterProviderRouting(model: string): Record<string, unknown> | undefined {
   const id = model.trim();
   if (!Object.hasOwn(OPENROUTER_PROVIDER_ROUTING, id)) return undefined;
-  const route = OPENROUTER_PROVIDER_ROUTING[id as keyof typeof OPENROUTER_PROVIDER_ROUTING];
+  const route: OpenRouterProviderRoute =
+    OPENROUTER_PROVIDER_ROUTING[id as keyof typeof OPENROUTER_PROVIDER_ROUTING];
   return {
-    only: [...route.only],
+    ...(route.only ? { only: [...route.only] } : {}),
     quantizations: [...route.quantizations],
     data_collection: route.data_collection,
     allow_fallbacks: route.allow_fallbacks,

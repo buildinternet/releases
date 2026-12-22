@@ -51,7 +51,7 @@ const LANES: Lane[] = [
     },
   },
   {
-    name: "deepseek-v4.1-flash-1214 (openrouter, reasoning off)",
+    name: "~deepseek/deepseek-flash-latest (openrouter, reasoning off)",
     model: () => {
       const key = process.env.OPENROUTER_API_KEY;
       return key
