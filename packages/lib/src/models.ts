@@ -120,7 +120,7 @@ export const MODEL_ROLE_ENV = {
  * Dated DeepSeek V4.1 Flash snapshot shared by the summarize, extract, and
  * feed-enrich OpenRouter lanes. Marketing stays on JEV.
  */
-const DEEPSEEK_V41_FLASH_1017 = "deepseek/deepseek-v4.1-flash-1017";
+const DEEPSEEK_V41_FLASH_1214 = "deepseek/deepseek-v4.1-flash-1214";
 
 /**
  * OpenRouter ids used when the lane's wrangler var and admin overlay are
@@ -132,17 +132,17 @@ const DEEPSEEK_V41_FLASH_1017 = "deepseek/deepseek-v4.1-flash-1017";
  * this string exactly.
  */
 export const OPENROUTER_MODELS = {
-  summarize: DEEPSEEK_V41_FLASH_1017,
-  extract: DEEPSEEK_V41_FLASH_1017,
-  feedEnrich: DEEPSEEK_V41_FLASH_1017,
+  summarize: DEEPSEEK_V41_FLASH_1214,
+  extract: DEEPSEEK_V41_FLASH_1214,
+  feedEnrich: DEEPSEEK_V41_FLASH_1214,
   marketing: "~typesafe/jev-latest",
 } as const;
 
 /**
  * Provider object OpenRouter should receive for one model id.
  * `only` slugs are the endpoint `tag` prefixes from
- * `GET /api/v1/models/deepseek/deepseek-v4.1-flash-1017/endpoints`
- * (deepinfra, atlas-cloud, makora, crusoe, parasail). Those endpoints are
+ * `GET /api/v1/models/deepseek/deepseek-v4.1-flash-1214/endpoints`
+ * (deepinfra, makora, parasail, crusoe). Those endpoints are
  * fp8 today; bf16 stays in the filter so a later bf16 endpoint of the same
  * providers still qualifies.
  */
@@ -155,8 +155,8 @@ export interface OpenRouterProviderRoute {
 }
 
 export const OPENROUTER_PROVIDER_ROUTING = {
-  [DEEPSEEK_V41_FLASH_1017]: {
-    only: ["deepinfra", "atlas-cloud", "makora", "crusoe", "parasail"],
+  [DEEPSEEK_V41_FLASH_1214]: {
+    only: ["deepinfra", "makora", "parasail", "crusoe"],
     quantizations: ["fp8", "bf16"],
     data_collection: "deny",
     allow_fallbacks: true,

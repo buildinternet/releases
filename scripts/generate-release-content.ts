@@ -4,7 +4,7 @@
  * `title_short`, and `summary` on `releases` rows that match a filter.
  *
  * Default provider matches production's cheap summarize lane: OpenRouter +
- * DeepSeek Flash (`deepseek/deepseek-v4.1-flash-1017`, overridable via
+ * DeepSeek Flash (`deepseek/deepseek-v4.1-flash-1214`, overridable via
  * `SUMMARIZE_MODEL` / `RELEASE_CONTENT_MODEL`). Anthropic Message Batches
  * (Haiku) remain available as an explicit opt-in for large discounted
  * backfills — OpenRouter has no Batches API equivalent.

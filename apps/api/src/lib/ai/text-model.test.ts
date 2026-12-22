@@ -282,12 +282,12 @@ describe("resolveSummarizeModel — model var is the per-lane gate", () => {
       resolveSummarizeModel,
       baseEnv({
         FLAGS: flagsBinding({ "openrouter-enabled": true }),
-        SUMMARIZE_MODEL: "deepseek/deepseek-v4.1-flash-1017",
+        SUMMARIZE_MODEL: "deepseek/deepseek-v4.1-flash-1214",
       }),
     );
     expect(pinned.reasoning).toEqual({ enabled: false });
     expect(pinned.provider).toEqual({
-      only: ["deepinfra", "atlas-cloud", "makora", "crusoe", "parasail"],
+      only: ["deepinfra", "makora", "parasail", "crusoe"],
       quantizations: ["fp8", "bf16"],
       data_collection: "deny",
       allow_fallbacks: true,
