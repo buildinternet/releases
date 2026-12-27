@@ -3,6 +3,16 @@
 The product changelog for releases.sh, published to its own registry. Drafted daily from merged
 PRs and reviewed via PR. See docs/changelog-style.md for the voice and curation rules.
 
+## December 3, 2026
+
+**Changed**
+- The desktop header now shows a plain GitHub icon link in place of the "Star on GitHub" badge with its star count.
+
+## December 2, 2026
+
+**Changed**
+- Email from releases.sh — sign-in and verification messages, follow and collection digests, and webhook notifications — now comes from `send.releases.sh` addresses (for example `noreply@send.releases.sh`) instead of `releases.sh`, so update any sender filters or allowlists.
+
 ## November 27, 2026
 
 **Changed**
