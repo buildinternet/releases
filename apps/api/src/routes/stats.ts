@@ -14,6 +14,7 @@ import {
 import { daysAgoIso } from "@buildinternet/releases-core/dates";
 import { StatsResponseSchema } from "@buildinternet/releases-api-types";
 import { withLatestCache } from "../lib/latest-cache.js";
+import { withTransientDbRetry } from "../lib/cron-db-retry.js";
 import type { Env } from "../index.js";
 
 export const statsRoutes = new Hono<Env>();
@@ -225,11 +226,16 @@ export type StatsPayload = Awaited<ReturnType<typeof computeStats>>;
  * `compute` is injectable for tests.
  */
 export async function refreshStatsRollup(
-  env: { DB: D1Database; LATEST_CACHE?: Pick<KVNamespace, "put"> },
+  env: {
+    DB: D1Database;
+    LATEST_CACHE?: Pick<KVNamespace, "put">;
+    /** TEST-ONLY: override the transient-D1 retry wait (default 12s). */
+    retryDelayMs?: number;
+  },
   compute: () => Promise<StatsPayload> = () => computeStats(env.DB, STATS_DEFAULT_DAYS),
 ): Promise<void> {
   if (!env.LATEST_CACHE) return;
-  const data = await compute();
+  const data = await withTransientDbRetry("stats-rollup", compute, env.retryDelayMs);
   await env.LATEST_CACHE.put(STATS_ROLLUP_KEY, JSON.stringify(data), {
     expirationTtl: STATS_ROLLUP_TTL_SECONDS,
   });

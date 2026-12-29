@@ -1017,9 +1017,9 @@ export default {
     await handleQueueBatch(batch, env);
   },
   async scheduled(event: ScheduledEvent, env: Env["Bindings"], ctx: ExecutionContext) {
-    // Daily retier runs at 03:00 UTC; the source staleness digest and the
-    // stub-demotion sweep at 04:00 UTC; search-query and idempotency retention at 05:00 UTC;
-    // poll-and-fetch hourly.
+    // Daily retier runs at 03:00 UTC; the source staleness digest at 04:00 UTC;
+    // stub-demotion at 04:15 UTC; source_release_stats reconcile at 04:45 UTC;
+    // search-query and idempotency retention at 05:00 UTC; poll-and-fetch hourly.
     // Build the alert env once for cron dispatches.
     const alertEnv: AlertEnv = {
       SEND_EMAIL: env.SEND_EMAIL,
@@ -1238,15 +1238,14 @@ export default {
           alertEnv,
         ),
       );
-      // Rebuild the trigger-maintained per-source release rollup and log any
-      // drift (should be zero). Daily because it reads every visible release.
-      ctx.waitUntil(
-        loggedDispatch("source-release-stats-reconcile-cron", reconcileSourceReleaseStats(env.DB)),
-      );
-      // Stub-tier demotion sweep (#1958): same daily tick, independent of the
-      // staleness digest above — a `tracked` org that's lost every live
+      return;
+    }
+    if (event.cron === "15 4 * * *") {
+      // Stub-tier demotion sweep (#1958): a `tracked` org that's lost every live
       // source (but still has a live declared locator) flips back to
       // `tier: "stub"`. Gated on the existing well-known-materialization flag.
+      // Staggered 15 minutes after the 04:00 staleness digest so the two
+      // D1-heavy daily jobs do not share the 10-second overload window.
       ctx.waitUntil(
         loggedDispatch(
           "stub-demotion-cron",
@@ -1258,6 +1257,16 @@ export default {
           }),
           alertEnv,
         ),
+      );
+      return;
+    }
+    if (event.cron === "45 4 * * *") {
+      // Rebuild the trigger-maintained per-source release rollup and log any
+      // drift (should be zero). Daily because it reads every visible release.
+      // Staggered off 04:00 / 04:15 / 04:30 so this full scan does not collide
+      // with the digest, stub-demotion, or batch-summarize on D1.
+      ctx.waitUntil(
+        loggedDispatch("source-release-stats-reconcile-cron", reconcileSourceReleaseStats(env.DB)),
       );
       return;
     }

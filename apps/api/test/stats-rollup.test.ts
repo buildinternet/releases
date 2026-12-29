@@ -92,4 +92,21 @@ describe("refreshStatsRollup", () => {
     });
     expect(computed).toBe(false);
   });
+
+  it("retries compute once on a transient D1 error", async () => {
+    const kv = fakeKv();
+    const fresh = { orgs: 4 } as unknown as StatsPayload;
+    let calls = 0;
+    await refreshStatsRollup({ DB: unreachableDb, LATEST_CACHE: kv, retryDelayMs: 0 }, async () => {
+      calls += 1;
+      if (calls === 1) {
+        throw new Error("Failed query: select count(*) from organizations_active", {
+          cause: new Error("D1_ERROR: D1 DB is overloaded."),
+        });
+      }
+      return fresh;
+    });
+    expect(calls).toBe(2);
+    expect(JSON.parse(kv.store.get(STATS_ROLLUP_KEY)!)).toEqual({ orgs: 4 });
+  });
 });
