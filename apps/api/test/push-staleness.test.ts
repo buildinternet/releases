@@ -53,15 +53,21 @@ function seedSource(opts: {
     .run();
 }
 
-function seedRelease(sourceId: string, publishedMsAgo: number, suppressed = false) {
+function seedRelease(
+  sourceId: string,
+  publishedMsAgo: number,
+  suppressed = false,
+  opts: { publishedAt?: string | null; fetchedAt?: string } = {},
+) {
   db.insert(releases)
     .values({
-      id: `rel_${sourceId}_${publishedMsAgo}`,
+      id: `rel_${sourceId}_${publishedMsAgo}_${opts.fetchedAt ?? "p"}`,
       sourceId,
       title: "x",
       content: "x",
-      url: `https://example.com/${sourceId}/${publishedMsAgo}`,
-      publishedAt: iso(publishedMsAgo),
+      url: `https://example.com/${sourceId}/${publishedMsAgo}/${opts.fetchedAt ?? "p"}`,
+      publishedAt: opts.publishedAt === undefined ? iso(publishedMsAgo) : opts.publishedAt,
+      ...(opts.fetchedAt ? { fetchedAt: opts.fetchedAt } : {}),
       suppressed,
     })
     .run();
@@ -172,6 +178,15 @@ describe("scanStalePushFedSources", () => {
 
     const res = await scanStalePushFedSources(baseEnv());
     expect(res.stale).toBe(1);
+  });
+
+  it("falls back to fetched_at when published_at is null", async () => {
+    seedSource({ id: "undated", medianGapDays: 7, lastFetchedAt: iso(60 * DAY) });
+    seedRelease("undated", 60 * DAY);
+    seedRelease("undated", 2 * DAY, false, { publishedAt: null, fetchedAt: iso(2 * DAY) });
+
+    const res = await scanStalePushFedSources(baseEnv());
+    expect(res.stale).toBe(0);
   });
 
   it("uses createdAt as the clock when neither lastFetchedAt nor a release exists", async () => {

@@ -30,7 +30,7 @@
  */
 import { createDb } from "../db.js";
 import { and, eq, isNull, or } from "drizzle-orm";
-import { organizations, releases, sources } from "@buildinternet/releases-core/schema";
+import { organizations, sources } from "@buildinternet/releases-core/schema";
 import { logEvent } from "@releases/lib/log-event";
 import { pushFedSql } from "../queries/source-fetch-routing.js";
 import { parsePositiveInt } from "./feed-enrich.js";
@@ -91,11 +91,12 @@ export async function scanStalePushFedSources(
   const floorDays = parsePositiveInt(env.SOURCE_STALE_FLOOR_DAYS, SOURCE_STALE_DEFAULT_FLOOR_DAYS);
   const multiplier = parsePositiveInt(env.SOURCE_STALE_MULTIPLIER, SOURCE_STALE_DEFAULT_MULTIPLIER);
 
-  // One grouped aggregate: each eligible push-fed source plus the date of its
-  // newest non-suppressed release. `MAX(CASE …)` ignores suppressed rows and
-  // falls back to fetched_at when published_at is null, mirroring the
-  // first-party scan. Eligibility (push-fed, not deleted, not hidden) is
-  // filtered in SQL; the paused check runs in JS alongside everyone else.
+  // One row per eligible push-fed source plus the date of its newest
+  // non-suppressed release (correlated subquery, not a join+GROUP BY over
+  // every release). The subquery ignores suppressed rows and falls back to
+  // fetched_at when published_at is null, mirroring the first-party scan.
+  // Eligibility (push-fed, not deleted, not hidden) is filtered in SQL; the
+  // paused check runs in JS alongside everyone else.
   const rows: Array<{
     id: string;
     slug: string;
@@ -122,7 +123,6 @@ export async function scanStalePushFedSources(
     })
     .from(sources)
     .leftJoin(organizations, eq(sources.orgId, organizations.id))
-    .leftJoin(releases, eq(releases.sourceId, sources.id))
     .where(
       and(
         isNull(sources.deletedAt),
@@ -130,8 +130,7 @@ export async function scanStalePushFedSources(
         or(eq(sources.isHidden, false), isNull(sources.isHidden)),
         pushFedSql(sources.metadata),
       ),
-    )
-    .groupBy(sources.id);
+    );
 
   const entries: PushStaleEntry[] = [];
   for (const r of rows) {

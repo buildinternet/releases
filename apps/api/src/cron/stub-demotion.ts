@@ -21,8 +21,8 @@
  *
  * Gated behind the existing `well-known-materialization-enabled` flag (no new
  * flag) — demotion is part of the same owner-declared-manifest materialization
- * story as promotion. Wired into the `0 4 * * *` daily-scan tick alongside
- * the other daily cron sweeps.
+ * story as promotion. Wired into the `15 4 * * *` daily tick, staggered off
+ * the 04:00 staleness digest so the two jobs do not share D1's overload window.
  */
 import { and, count, eq, inArray, isNull, notExists } from "drizzle-orm";
 import { organizations, releaseLocations, sources } from "@buildinternet/releases-core/schema";
@@ -31,6 +31,7 @@ import { FLAGS, flag, type FlagshipBinding } from "@releases/lib/flags";
 import { createDb, type D1Db } from "../db.js";
 import { affectedRows } from "../lib/well-known/promote.js";
 import { IN_ARRAY_CHUNK_SIZE } from "../lib/d1-limits.js";
+import { withTransientDbRetry } from "../lib/cron-db-retry.js";
 
 export interface StubDemotionEnv {
   DB: D1Database;
@@ -39,6 +40,8 @@ export interface StubDemotionEnv {
   WELL_KNOWN_MATERIALIZATION_ENABLED?: string;
   /** TEST-ONLY: bypass createDb(env.DB) and use the provided instance directly. */
   _drizzleOverride?: D1Db;
+  /** TEST-ONLY: override the transient-D1 retry wait (default 12s). */
+  _retryDelayMs?: number;
 }
 
 export interface StubDemotionResult {
@@ -78,13 +81,18 @@ export async function sweepStubDemotions(env: StubDemotionEnv): Promise<StubDemo
   // source" and "every source has since been soft-deleted"; paused sources
   // are still live rows so they're excluded from demotion by construction —
   // no separate fetchPriority check needed.
-  const zeroLiveSourceOrgs = await db
-    .select({ orgId: organizations.id, liveSourceCount: count(sources.id) })
-    .from(organizations)
-    .leftJoin(sources, and(eq(sources.orgId, organizations.id), isNull(sources.deletedAt)))
-    .where(and(eq(organizations.tier, "tracked"), isNull(organizations.deletedAt)))
-    .groupBy(organizations.id)
-    .having(eq(count(sources.id), 0));
+  const zeroLiveSourceOrgs = await withTransientDbRetry(
+    "stub-demotion-candidates",
+    () =>
+      db
+        .select({ orgId: organizations.id, liveSourceCount: count(sources.id) })
+        .from(organizations)
+        .leftJoin(sources, and(eq(sources.orgId, organizations.id), isNull(sources.deletedAt)))
+        .where(and(eq(organizations.tier, "tracked"), isNull(organizations.deletedAt)))
+        .groupBy(organizations.id)
+        .having(eq(count(sources.id), 0)),
+    env._retryDelayMs,
+  );
 
   if (zeroLiveSourceOrgs.length === 0) {
     logEvent("info", {
@@ -106,10 +114,15 @@ export async function sweepStubDemotions(env: StubDemotionEnv): Promise<StubDemo
   for (let i = 0; i < candidateIds.length; i += IN_ARRAY_CHUNK_SIZE) {
     const chunk = candidateIds.slice(i, i + IN_ARRAY_CHUNK_SIZE);
     // oxlint-disable-next-line no-await-in-loop -- chunked IN lookup (90-id D1 limit)
-    const rows = await db
-      .selectDistinct({ orgId: releaseLocations.orgId })
-      .from(releaseLocations)
-      .where(and(inArray(releaseLocations.orgId, chunk), isNull(releaseLocations.deletedAt)));
+    const rows = await withTransientDbRetry(
+      "stub-demotion-locators",
+      () =>
+        db
+          .selectDistinct({ orgId: releaseLocations.orgId })
+          .from(releaseLocations)
+          .where(and(inArray(releaseLocations.orgId, chunk), isNull(releaseLocations.deletedAt))),
+      env._retryDelayMs,
+    );
     for (const r of rows) orgsWithLiveLocators.add(r.orgId);
   }
 

@@ -60,7 +60,7 @@ function seed(opts: {
     .run();
 }
 
-const baseEnv = () => ({ DB: {} as never, _drizzleOverride: db });
+const baseEnv = () => ({ DB: {} as never, _drizzleOverride: db, _retryDelayMs: 0 });
 
 describe("scanStaleFirecrawlSources", () => {
   it("flags enabled sources past the window; ignores fresh, disabled, and non-firecrawl", async () => {
@@ -233,6 +233,35 @@ describe("scanStaleFirecrawlSources — delivery clock", () => {
     const res = await scanStaleFirecrawlSources(baseEnv());
     expect(res.stale).toBe(0);
     expect(res.quiet).toEqual([]);
+  });
+
+  it("retries the source scan once on a transient D1 error", async () => {
+    seed({ id: "stale", firecrawl: { enabled: true }, lastFetchedAt: iso(72 * HOUR) });
+    let selectCalls = 0;
+    const retryingDb = new Proxy(db, {
+      get(target, prop, receiver) {
+        const value = Reflect.get(target, prop, receiver);
+        if (prop === "select" && typeof value === "function") {
+          return (...args: unknown[]) => {
+            selectCalls += 1;
+            if (selectCalls === 1) {
+              throw new Error("Failed query: select", {
+                cause: new Error("D1_ERROR: D1 DB is overloaded."),
+              });
+            }
+            return (value as (...inner: unknown[]) => unknown).apply(target, args);
+          };
+        }
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+
+    const res = await scanStaleFirecrawlSources({
+      ...baseEnv(),
+      _drizzleOverride: retryingDb,
+    });
+    expect(selectCalls).toBe(2);
+    expect(res.stale).toBe(1);
   });
 });
 

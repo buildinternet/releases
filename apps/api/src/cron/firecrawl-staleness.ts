@@ -36,6 +36,7 @@ import { organizations, sources } from "@buildinternet/releases-core/schema";
 import { logEvent } from "@releases/lib/log-event";
 import { getSecret } from "@releases/lib/secrets";
 import { createFirecrawlClient, type FirecrawlClient } from "@releases/adapters/firecrawl.js";
+import { withTransientDbRetry } from "../lib/cron-db-retry.js";
 import {
   readFirecrawlAuthRejection,
   type FirecrawlAuthRejection,
@@ -66,6 +67,8 @@ export interface FirecrawlStalenessEnv {
   _drizzleOverride?: unknown;
   /** TEST-ONLY: inject a Firecrawl client instead of building one from the key. */
   _firecrawlClientOverride?: FirecrawlClient;
+  /** TEST-ONLY: override the transient-D1 retry wait (default 12s). */
+  _retryDelayMs?: number;
 }
 
 const DEFAULT_STALE_HOURS = 48;
@@ -235,24 +238,29 @@ export async function scanStaleFirecrawlSources(
     createdAt: string | null;
     monitorId: string | null;
     lastDeliveryAt: string | null;
-  }> = await db
-    .select({
-      id: sources.id,
-      slug: sources.slug,
-      orgId: sources.orgId,
-      orgSlug: organizations.slug,
-      orgName: organizations.name,
-      lastFetchedAt: sources.lastFetchedAt,
-      createdAt: sources.createdAt,
-      monitorId: sql<string | null>`json_extract(${sources.metadata}, '$.firecrawl.monitorId')`,
-      lastDeliveryAt: sql<
-        string | null
-      >`json_extract(${sources.metadata}, '$.firecrawl.lastDeliveryAt')`,
-    })
-    .from(sources)
-    .leftJoin(organizations, eq(sources.orgId, organizations.id))
-    // json_extract returns the integer 1 for JSON `true`, NULL when absent.
-    .where(sql`json_extract(${sources.metadata}, '$.firecrawl.enabled') = 1`);
+  }> = await withTransientDbRetry(
+    "firecrawl-staleness-scan",
+    () =>
+      db
+        .select({
+          id: sources.id,
+          slug: sources.slug,
+          orgId: sources.orgId,
+          orgSlug: organizations.slug,
+          orgName: organizations.name,
+          lastFetchedAt: sources.lastFetchedAt,
+          createdAt: sources.createdAt,
+          monitorId: sql<string | null>`json_extract(${sources.metadata}, '$.firecrawl.monitorId')`,
+          lastDeliveryAt: sql<
+            string | null
+          >`json_extract(${sources.metadata}, '$.firecrawl.lastDeliveryAt')`,
+        })
+        .from(sources)
+        .leftJoin(organizations, eq(sources.orgId, organizations.id))
+        // json_extract returns the integer 1 for JSON `true`, NULL when absent.
+        .where(sql`json_extract(${sources.metadata}, '$.firecrawl.enabled') = 1`),
+    env._retryDelayMs,
+  );
 
   // Resolve the client once. Absent key → schedule reads are skipped and every
   // source falls back to the floor (the original fixed-window behavior). A

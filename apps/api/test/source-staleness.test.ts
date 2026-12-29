@@ -58,15 +58,21 @@ function seedSource(opts: {
     .run();
 }
 
-function seedRelease(sourceId: string, publishedMsAgo: number, suppressed = false) {
+function seedRelease(
+  sourceId: string,
+  publishedMsAgo: number,
+  suppressed = false,
+  opts: { publishedAt?: string | null; fetchedAt?: string } = {},
+) {
   db.insert(releases)
     .values({
-      id: `rel_${sourceId}_${publishedMsAgo}`,
+      id: `rel_${sourceId}_${publishedMsAgo}_${opts.fetchedAt ?? "p"}`,
       sourceId,
       title: "x",
       content: "x",
-      url: `https://example.com/${sourceId}/${publishedMsAgo}`,
-      publishedAt: iso(publishedMsAgo),
+      url: `https://example.com/${sourceId}/${publishedMsAgo}/${opts.fetchedAt ?? "p"}`,
+      publishedAt: opts.publishedAt === undefined ? iso(publishedMsAgo) : opts.publishedAt,
+      ...(opts.fetchedAt ? { fetchedAt: opts.fetchedAt } : {}),
       suppressed,
     })
     .run();
@@ -165,6 +171,17 @@ describe("scanStaleSources", () => {
 
     const res = await scanStaleSources(baseEnv());
     expect(res.stale).toBe(1);
+  });
+
+  it("falls back to fetched_at when published_at is null", async () => {
+    // last_published_at on source_release_stats would stay at the 60d-old dated
+    // row; the scan's COALESCE clock must treat the undated fetch as newest.
+    seedSource({ id: "undated", medianGapDays: 7 });
+    seedRelease("undated", 60 * DAY);
+    seedRelease("undated", 2 * DAY, false, { publishedAt: null, fetchedAt: iso(2 * DAY) });
+
+    const res = await scanStaleSources(baseEnv());
+    expect(res.stale).toBe(0);
   });
 
   it("uses createdAt as the clock for a source that never produced", async () => {

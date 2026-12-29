@@ -479,7 +479,11 @@
     // Hourly: poll feed sources and fetch changed ones.
     // Daily at 03:00 UTC: recompute fetchPriority tiers based on cadence.
     // Daily at 04:00 UTC: send the source staleness digest.
+    // Daily at 04:15 UTC: stub-tier demotion sweep (staggered off 04:00 so it
+    //   does not share D1's 10s overload window with the digest).
     // Daily at 04:30 UTC: batch summarization (self-gates via BATCH_SUMMARIZE_ENABLED). See #971.
+    // Daily at 04:45 UTC: rebuild source_release_stats and log drift (staggered
+    //   off 04:00; this scan reads every visible release).
     // Daily at 05:00 UTC: delete search_queries rows older than SEARCH_QUERY_RETENTION_DAYS (#575).
     // Daily at 05:30 UTC: hard-purge tombstoned orgs/sources/products older than TOMBSTONE_RETENTION_DAYS (#666).
     // Daily at 06:00 UTC: well-known config sync sweep.
@@ -494,7 +498,9 @@
       "0 * * * *",
       "0 3 * * *",
       "0 4 * * *",
+      "15 4 * * *",
       "30 4 * * *",
+      "45 4 * * *",
       "0 5 * * *",
       "30 5 * * *",
       "0 6 * * *",

@@ -272,7 +272,8 @@ Aggregate reads (the `/v1/stats` rollup, the org directory and its counts, per-o
 - SQLite triggers keep it current (migration `20261104230000_source_release_stats.sql`). An insert increments the row. A delete, a suppress or unsuppress, a `published_at` or `source_id` change, or a coverage link or unlink recomputes that one source's row. App code never writes to it.
 - Source hide/delete and org hide are still read-time filters: readers join through `sources_visible` and `organizations_active`.
 - "Last N days" counts are not stored, because they go stale. Readers range-scan `idx_releases_published` / `idx_releases_source_published` for them instead of putting a `CASE` inside a full scan.
-- `reconcileSourceReleaseStats` rebuilds every row on the daily `0 4 * * *` tick and logs `source-release-stats`/`reconcile` with a `drifted` count. Drift should be zero; a non-zero count means a write path the triggers miss.
+- `reconcileSourceReleaseStats` rebuilds every row on the daily `45 4 * * *` tick and logs `source-release-stats`/`reconcile` with a `drifted` count. Drift should be zero; a non-zero count means a write path the triggers miss.
+- Staleness scans keep their own newest-release clock: the newest unsuppressed `COALESCE(published_at, fetched_at)` on the base `releases` table, including coverage-side rows. `last_published_at` is `MAX(published_at)` over `releases_visible`, so the scans use a correlated subquery per source rather than that rollup or a join over every release.
 - A new backend would need equivalent triggers, or app-level maintenance plus the reconcile.
 
 ## Read replication

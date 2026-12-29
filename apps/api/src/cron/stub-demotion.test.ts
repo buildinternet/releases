@@ -147,6 +147,44 @@ describe("sweepStubDemotions", () => {
     expect(org!.tier).toBe("tracked");
   });
 
+  it("retries the candidate scan once on a transient D1 error", async () => {
+    const db = createTestDb();
+    const orgId = await seedOrg(db);
+    const srcId = await seedSource(db, orgId);
+    await db
+      .update(sources)
+      .set({ deletedAt: new Date().toISOString() })
+      .where(eq(sources.id, srcId));
+    await seedLocator(db, orgId, { sourceId: srcId });
+
+    let selectCalls = 0;
+    const retryingDb = new Proxy(db, {
+      get(target, prop, receiver) {
+        const value = Reflect.get(target, prop, receiver);
+        if (prop === "select" && typeof value === "function") {
+          return (...args: unknown[]) => {
+            selectCalls += 1;
+            if (selectCalls === 1) {
+              throw new Error("Failed query: select", {
+                cause: new Error("D1_ERROR: D1 DB is overloaded."),
+              });
+            }
+            return (value as (...inner: unknown[]) => unknown).apply(target, args);
+          };
+        }
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+
+    const res = await sweepStubDemotions({
+      DB: {} as never,
+      _drizzleOverride: retryingDb as never,
+      _retryDelayMs: 0,
+    });
+    expect(selectCalls).toBeGreaterThan(1);
+    expect(res.demoted).toBe(1);
+  });
+
   it("no-ops when CRON_ENABLED=false", async () => {
     const db = createTestDb();
     const orgId = await seedOrg(db);

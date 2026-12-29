@@ -194,4 +194,22 @@ describe("reconcileSourceReleaseStats", () => {
     await assertInSync();
     expect(await reconcileSourceReleaseStats(d1)).toEqual({ drifted: 0 });
   });
+
+  it("retries the rebuild once on a transient D1 error", async () => {
+    const { db, rel } = await setup();
+    await rel("r1", "2026-01-02");
+    const real = db as unknown as D1Database;
+    let calls = 0;
+    const d1 = {
+      prepare(query: string) {
+        calls += 1;
+        if (calls === 1) {
+          throw new Error("D1_ERROR: D1 DB is overloaded. Too many resources consumed");
+        }
+        return real.prepare(query);
+      },
+    } as unknown as D1Database;
+    expect(await reconcileSourceReleaseStats(d1, 0)).toEqual({ drifted: 0 });
+    expect(calls).toBe(2);
+  });
 });

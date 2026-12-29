@@ -64,15 +64,24 @@ const DEFAULT_POLL_RECENCY_DAYS = 3;
 const DAY_MS = 86_400_000;
 
 /**
- * Per-source newest non-suppressed release date, for a query grouped by
- * source and left-joined to `releases`. A suppressed release isn't "new
- * output"; `fetched_at` stands in when `published_at` is null. Shared with
- * the push-fed scan (`push-staleness.ts`).
+ * Per-source newest non-suppressed release date, as a correlated subquery.
+ * A suppressed release isn't "new output"; `fetched_at` stands in when
+ * `published_at` is null. Shared with the push-fed scan (`push-staleness.ts`).
+ *
+ * This is intentionally not `source_release_stats.last_published_at`. That
+ * rollup is `MAX(published_at)` over `releases_visible`: it drops coverage-side
+ * rows and ignores NULL `published_at`. The scans read the base `releases`
+ * table, keep coverage-side unsuppressed rows, and fall back to `fetched_at`.
+ * The subquery still seeks `idx_releases_source_suppressed_published` per
+ * source instead of joining and grouping every release row.
  */
 export function newestReleaseSql(): SQL<string | null> {
-  return sql<
-    string | null
-  >`MAX(CASE WHEN ${releases.suppressed} = 0 THEN COALESCE(${releases.publishedAt}, ${releases.fetchedAt}) END)`;
+  return sql<string | null>`(
+    SELECT MAX(COALESCE(${releases.publishedAt}, ${releases.fetchedAt}))
+    FROM ${releases}
+    WHERE ${releases.sourceId} = ${sources.id}
+      AND ${releases.suppressed} = 0
+  )`;
 }
 
 /** One first-party source flagged as overdue during {@link scanStaleSources}. */
@@ -116,12 +125,13 @@ export async function scanStaleSources(
   );
   const recencyCutoff = new Date(now.getTime() - recencyDays * DAY_MS).toISOString();
 
-  // One grouped aggregate: each eligible source plus the date of its newest
-  // non-suppressed release. `MAX(CASE …)` ignores suppressed rows (a suppressed
-  // release isn't "new output") and falls back to fetched_at when published_at
-  // is null. Eligibility (established cadence, not deleted, not Firecrawl) is
-  // filtered in SQL so the scanned set stays small; paused/recency/overdue
-  // checks run in JS to sidestep three-valued NULL comparisons.
+  // One row per eligible source plus the date of its newest non-suppressed
+  // release (correlated subquery, not a join+GROUP BY over every release).
+  // The subquery ignores suppressed rows and falls back to fetched_at when
+  // published_at is null. Eligibility (established cadence, not deleted, not
+  // Firecrawl) is filtered in SQL so the scanned set stays small;
+  // paused/recency/overdue checks run in JS to sidestep three-valued NULL
+  // comparisons.
   const rows: Array<{
     id: string;
     slug: string;
@@ -152,7 +162,6 @@ export async function scanStaleSources(
     })
     .from(sources)
     .leftJoin(organizations, eq(sources.orgId, organizations.id))
-    .leftJoin(releases, eq(releases.sourceId, sources.id))
     .where(
       and(
         isNull(sources.deletedAt),
@@ -162,8 +171,7 @@ export async function scanStaleSources(
         // quieter "no pushes lately" signal is a follow-up).
         locallyFetchedSql(sources.metadata),
       ),
-    )
-    .groupBy(sources.id);
+    );
 
   let stale = 0;
   const entries: StaleSourceEntry[] = [];

@@ -1,4 +1,5 @@
 import { logEvent } from "@releases/lib/log-event";
+import { withTransientDbRetry } from "../lib/cron-db-retry.js";
 
 /**
  * Rebuild every `source_release_stats` row from `releases_visible` and report
@@ -8,15 +9,19 @@ import { logEvent } from "@releases/lib/log-event";
  * (or a trigger bug), and this run has already corrected it.
  *
  * Reads every visible release once (~150K rows), so it runs on the daily
- * `0 4 * * *` tick rather than hourly. Only rows whose values actually changed
+ * `45 4 * * *` tick rather than hourly. Only rows whose values actually changed
  * are written.
  */
 export async function reconcileSourceReleaseStats(
   d1: Pick<D1Database, "prepare">,
+  retryDelayMs?: number,
 ): Promise<{ drifted: number }> {
-  const res = await d1
-    .prepare(
-      `INSERT INTO source_release_stats (source_id, release_count, first_published_at, last_published_at, updated_at)
+  const res = await withTransientDbRetry(
+    "source-release-stats-reconcile",
+    () =>
+      d1
+        .prepare(
+          `INSERT INTO source_release_stats (source_id, release_count, first_published_at, last_published_at, updated_at)
        SELECT s.id, COUNT(r.id), MIN(r.published_at), MAX(r.published_at), strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
        FROM sources s
        LEFT JOIN releases_visible r ON r.source_id = s.id
@@ -33,9 +38,11 @@ export async function reconcileSourceReleaseStats(
        WHERE source_release_stats.release_count IS NOT excluded.release_count
           OR source_release_stats.first_published_at IS NOT excluded.first_published_at
           OR source_release_stats.last_published_at IS NOT excluded.last_published_at`,
-    )
-    .bind()
-    .run();
+        )
+        .bind()
+        .run(),
+    retryDelayMs,
+  );
   const drifted = Number(res.meta?.changes ?? 0);
   logEvent(drifted > 0 ? "warn" : "info", {
     component: "source-release-stats",
